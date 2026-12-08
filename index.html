@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#121417">
+<!-- La página solo puede cargar y pedir datos a su propio origen: nada sale del móvil. -->
+<meta http-equiv="Content-Security-Policy"
+  content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<title>GuitarPro</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+
+<!-- ============================================================ Biblioteca -->
+<main id="library" class="view">
+  <header class="bar">
+    <h1>GuitarPro</h1>
+    <button id="btnImport" class="primary">Importar</button>
+  </header>
+
+  <p id="unsupported" class="status warn" hidden>
+    Este navegador no permite guardar canciones dentro de la app. Usa Chrome actualizado.
+  </p>
+  <div id="importStatus" class="status" hidden></div>
+
+  <input id="search" type="search" placeholder="Buscar canción o artista" autocomplete="off" hidden>
+  <ul id="songList" class="songs"></ul>
+
+  <div id="empty" class="empty" hidden>
+    <p><b>Aún no hay canciones.</b></p>
+    <ol>
+      <li>Copia la carpeta <b>Export</b> de GuitarPro al móvil, en <b>Música/GuitarPro</b>.</li>
+      <li>Pulsa <b>Importar</b> y elige esa carpeta.</li>
+    </ol>
+    <p class="hint">Las canciones se copian dentro de la app y funcionan sin conexión.
+      Cuando añadas canciones nuevas a la carpeta, vuelve a pulsar Importar: solo se copian las nuevas o cambiadas.</p>
+  </div>
+
+  <button id="btnExample" class="secondary" hidden>Cargar canciones de ejemplo (Export/ del PC)</button>
+
+  <footer class="foot">
+    <span id="storageInfo"></span>
+    <button id="btnImportAlt" class="link">Importar con otro método</button>
+  </footer>
+  <input id="dirInput" type="file" webkitdirectory multiple hidden>
+</main>
+
+<!-- ========================================================== Reproductor -->
+<main id="player" class="view" hidden>
+  <header class="bar">
+    <button id="btnBack" class="icon" aria-label="Volver a la biblioteca">←</button>
+    <div class="titles">
+      <div id="pTitle" class="t1"></div>
+      <div id="pArtist" class="t2"></div>
+    </div>
+    <button id="btnMenu" class="icon" aria-label="Información y ajustes">⋮</button>
+  </header>
+
+  <section class="stage">
+    <div class="chords">
+      <div class="now">
+        <div id="chordNow" class="chord-big">—</div>
+        <div id="beatDots" class="dots"></div>
+        <div id="diagNow" class="diagram-box"></div>
+      </div>
+      <div class="next">
+        <div class="label">Siguiente</div>
+        <div id="chordNext" class="chord-mid">—</div>
+        <div id="countdown" class="countdown"></div>
+        <div id="diagNext" class="diagram-box small"></div>
+      </div>
+    </div>
+
+    <div id="lyrics" class="lyrics">
+      <div id="lyPrev" class="ly dim"></div>
+      <div id="lyNow" class="ly cur"></div>
+      <div id="lyNext" class="ly dim"></div>
+    </div>
+  </section>
+
+  <section class="transport">
+    <div class="seek">
+      <div id="loopRegion" class="loop-region" hidden></div>
+      <input id="seek" type="range" min="0" max="100" step="0.01" value="0" aria-label="Posición">
+    </div>
+    <div class="times"><span id="tCur">0:00</span><span id="loopInfo" class="loop-info"></span><span id="tDur">0:00</span></div>
+
+    <div class="row center">
+      <button id="btnBack5" class="round" aria-label="Retroceder 5 segundos">−5s</button>
+      <button id="btnPlay" class="play" aria-label="Reproducir">▶</button>
+      <button id="btnFwd5" class="round" aria-label="Avanzar 5 segundos">+5s</button>
+    </div>
+
+    <div class="row center">
+      <button id="btnA" class="chip">A</button>
+      <button id="btnB" class="chip">B</button>
+      <button id="btnLoopClear" class="chip" disabled>Quitar bucle</button>
+    </div>
+
+    <div class="row">
+      <button id="btnSlower" class="round small" aria-label="Más lento">−</button>
+      <input id="speed" type="range" min="50" max="125" step="5" value="100" aria-label="Velocidad">
+      <button id="btnFaster" class="round small" aria-label="Más rápido">+</button>
+      <button id="speedLbl" class="speed-lbl" title="Volver a 100 %">100 %</button>
+    </div>
+
+    <div class="row">
+      <label class="switch"><input id="metroOn" type="checkbox"><span>Metrónomo</span></label>
+      <input id="metroVol" type="range" min="0" max="1.5" step="0.05" value="0.8" aria-label="Volumen del metrónomo">
+    </div>
+  </section>
+
+  <dialog id="menu">
+    <h2>Canción</h2>
+    <dl id="songInfo"></dl>
+    <h2>Ajustes</h2>
+    <label>Volumen de la canción
+      <input id="musicVol" type="range" min="0" max="1" step="0.05" value="1"></label>
+    <label>Retardo del metrónomo: <b id="latencyLbl">0 ms</b>
+      <input id="latency" type="range" min="-250" max="250" step="5" value="0"></label>
+    <p class="hint">Si los clics van adelantados respecto a la música (pasa con auriculares Bluetooth), súbelo.</p>
+    <div class="row">
+      <button id="btnDelete" class="danger">Eliminar del móvil</button>
+      <button id="btnMenuClose" class="primary">Cerrar</button>
+    </div>
+  </dialog>
+
+  <audio id="audio" preload="auto"></audio>
+</main>
+
+<div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
