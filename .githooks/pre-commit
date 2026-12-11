@@ -1,0 +1,7 @@
+#!/bin/sh
+# Actualiza VERSION en sw.js con un resumen del contenido de la app, para que los
+# móviles detecten la versión nueva. Se activa con: git config core.hooksPath .githooks
+set -e
+v=$(git ls-files -s -- index.html manifest.webmanifest css js icons | git hash-object --stdin | cut -c1-10)
+sed -i "s/^const VERSION = \".*\";/const VERSION = \"$v\";/" sw.js
+git add sw.js

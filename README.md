@@ -26,7 +26,15 @@ Sin servidor propio, sin cuentas y sin dependencias: HTML, CSS y JavaScript.
 3. En GitHub: **Settings → Pages → Source: Deploy from a branch → `main` / `(root)` → Save**.
 4. En un par de minutos estará en `https://<usuario>.github.io/GuitarProMovil/`.
 
-Cada `git push` publica la nueva versión; la app se actualiza sola al abrirla con conexión.
+Cada `git push` publica la nueva versión. La app la descarga entera al abrirla con
+conexión y muestra el botón **Actualizar** en la biblioteca.
+
+Los móviles detectan el cambio por el `VERSION` de `sw.js`, que pone solo un hook al
+hacer commit. En cada copia nueva del repo hay que activarlo una vez:
+
+```
+git config core.hooksPath .githooks
+```
 
 ## Instalar en el móvil
 

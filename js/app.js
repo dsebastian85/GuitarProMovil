@@ -2,7 +2,7 @@
 //   #/                 biblioteca
 //   #/cancion/<id>     reproductor
 
-import { importSongs, listSongs, storageInfo, filesFromDirectoryHandle,
+import { importSongs, listSongs, deleteSong, storageInfo, filesFromDirectoryHandle,
   filesFromFileList, filesFromUrl } from "./storage.js";
 import { openSong, closeSong } from "./player.js";
 import { $, fmtTime, fmtMB, toast } from "./ui.js";
@@ -35,7 +35,12 @@ async function renderLibrary() {
     meta.textContent = [s.artist, fmtTime(s.duration), `${Math.round(s.bpm)} BPM`,
       s.time_signature, s.has_lyrics ? "letra" : ""].filter(Boolean).join(" · ");
     a.append(title, meta);
-    li.append(a);
+    const del = document.createElement("button");
+    del.className = "del";
+    del.textContent = "✕";
+    del.setAttribute("aria-label", `Eliminar ${s.title}`);
+    del.onclick = () => removeSong(s);
+    li.append(a, del);
     list.append(li);
   }
 
@@ -46,6 +51,18 @@ async function renderLibrary() {
 }
 
 $("search").oninput = renderLibrary;
+
+// También desde aquí, para poder quitar una canción aunque no se pueda abrir
+async function removeSong({ id, title }) {
+  if (!confirm(`¿Eliminar "${title}" de la app?\n\nLos archivos de tu carpeta no se tocan; puedes volver a importarla.`)) return;
+  try {
+    await deleteSong(id);
+    toast(`"${title}" eliminada`);
+  } catch (e) {
+    toast(`No se pudo eliminar: ${e.message}`, 8000);
+  }
+  renderLibrary();
+}
 
 // ------------------------------------------------------------ importación ---
 
@@ -121,8 +138,10 @@ async function route() {
     $("player").hidden = false;
     try {
       await openSong(m[1]);
-    } catch {
-      toast("Esa canción no está en el móvil");
+    } catch (e) {
+      console.warn(e);
+      toast(e.name === "NotFoundError" ? "Esa canción no está en la app. Vuelve a importarla."
+        : `No se pudo abrir la canción: ${e.message}`, 8000);
       location.replace("#/");
     }
   } else {
@@ -149,6 +168,39 @@ if (!navigator.storage?.getDirectory) {
   route();
 }
 
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js").catch(() => {});
+// ---------------------------------------------------------- actualizaciones ---
+
+// La versión nueva se descarga entera en segundo plano (sw.js) y se ofrece en la
+// biblioteca; nunca se cambia sola a mitad de una canción.
+function offerUpdate(worker) {
+  if ($("btnUpdate")) return;
+  const b = document.createElement("button");
+  b.id = "btnUpdate";
+  b.className = "primary update";
+  b.textContent = "Hay una versión nueva · Actualizar";
+  b.onclick = () => {
+    b.disabled = true;
+    navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true });
+    worker.postMessage("actualizar");
+  };
+  $("importStatus").before(b);
 }
+
+async function setupUpdates() {
+  const sw = navigator.serviceWorker;
+  if (location.hostname === "localhost") {   // en el PC, siempre los archivos del disco
+    for (const r of await sw.getRegistrations()) await r.unregister();
+    return;
+  }
+  const reg = await sw.register("sw.js");
+  const check = () => { if (reg.waiting && sw.controller) offerUpdate(reg.waiting); };
+  const watch = () => reg.installing?.addEventListener("statechange", check);
+  reg.addEventListener("updatefound", watch);
+  watch();   // la descarga puede haber empezado antes de llegar aquí
+  check();
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") reg.update().catch(() => {});
+  });
+}
+
+if ("serviceWorker" in navigator) setupUpdates().catch(() => {});
