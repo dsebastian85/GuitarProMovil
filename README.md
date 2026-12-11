@@ -1,7 +1,7 @@
 # GuitarPro Móvil
 
 Web app (PWA) para Android que reproduce las canciones analizadas por la app de
-escritorio GuitarPro: acorde actual y siguiente con cuenta atrás y diagrama,
+escritorio GuitarPro: acorde actual en grande con cuenta atrás y diagrama,
 letra sincronizada, metrónomo con el "uno" acentuado, velocidad sin cambiar el
 tono y bucle A-B. No analiza nada: lee los archivos que exporta la app de
 escritorio (`library.json` y, por canción, `song.json` + `audio.mp3`), según el

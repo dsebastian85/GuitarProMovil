@@ -1,4 +1,4 @@
-// Reproductor: acorde actual y siguiente, letra, metrónomo, velocidad y bucle A-B.
+// Reproductor: acorde actual con cuenta atrás, letra, metrónomo, velocidad y bucle A-B.
 
 import { Metronome } from "./metronome.js";
 import { chordSVG, prettyChord } from "./chords.js";
@@ -106,15 +106,15 @@ function render(t) {
   const { chords, beats, lyrics } = song;
   const bpb = song.tempo.beats_per_bar;
 
-  // Acorde actual y siguiente
+  // Acorde actual
   const ci = Math.max(0, lastAtOrBefore(chords, t, "start"));
   const next = chords[ci + 1];
   if (ci !== shown.chord) {
     shown.chord = ci;
-    $("chordNow").textContent = prettyChord(chords[ci].chord);
+    const name = prettyChord(chords[ci].chord);
+    $("chordNow").textContent = name;
+    $("chordNow").dataset.len = name.length;   // el CSS reduce los nombres largos
     $("diagNow").innerHTML = chordSVG(chords[ci].chord);
-    $("chordNext").textContent = next ? prettyChord(next.chord) : "Fin";
-    $("diagNext").innerHTML = next ? chordSVG(next.chord) : "";
   }
 
   // Cuenta atrás: pulsos con t < pulso < inicio del siguiente acorde
@@ -124,9 +124,7 @@ function render(t) {
     shown.count = count;
     const el = $("countdown");
     el.classList.toggle("soon", count !== null && count <= bpb);
-    el.innerHTML = count === null ? ""
-      : count === 0 ? "<b>¡ya!</b>"
-      : `<b>${count}</b> ${count === 1 ? "pulso" : "pulsos"}`;
+    el.textContent = count ?? "";
   }
 
   // Pulso dentro del compás

@@ -1,12 +1,13 @@
 :root {
   color-scheme: dark;
-  --bg: #121417;
-  --panel: #1c1f24;
-  --panel2: #262a31;
+  --bg-top: #2a2c30;      /* gris carbón */
+  --bg-bottom: #000;
+  --panel: #1f2124;
+  --panel2: #303338;
   --text: #ececec;
-  --muted: #8d939e;
-  --accent: #4f8cff;
-  --one: #ffb347;
+  --muted: #9b9ea5;
+  --accent: #ffb020;      /* ámbar: el acorde y lo que lo acompaña */
+  --control: #d3d5d9;     /* controles neutros, para no competir con el acorde */
   --ok: #6fdc8c;
   --warn: #e3b341;
   --danger: #e5534b;
@@ -14,8 +15,13 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
+html { background: var(--bg-bottom); }
+body::before {   /* fondo fijo: no se desplaza con la biblioteca */
+  content: ""; position: fixed; inset: 0; z-index: -1;
+  background: linear-gradient(var(--bg-top), var(--bg-bottom));
+}
 body {
-  background: var(--bg); color: var(--text);
+  color: var(--text);
   font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
@@ -28,7 +34,7 @@ button {
   touch-action: manipulation;
 }
 button:disabled { opacity: .4; }
-button.primary { background: var(--accent); color: #fff; font-weight: 600; }
+button.primary { background: var(--accent); color: #1b1b1b; font-weight: 600; }
 button.secondary { display: block; margin: 12px auto; }
 button.danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
 button.link { background: none; color: var(--muted); text-decoration: underline; padding: 6px 0; }
@@ -61,7 +67,7 @@ button.icon { background: none; font-size: 22px; padding: 6px 10px; }
 .songs { list-style: none; margin: 0; padding: 4px 0; flex: 1; }
 .songs a {
   display: block; padding: 12px 16px; color: inherit; text-decoration: none;
-  border-bottom: 1px solid var(--panel);
+  border-bottom: 1px solid var(--panel2);
 }
 .songs a:active { background: var(--panel); }
 .songs .title { display: block; font-size: 17px; font-weight: 600; }
@@ -84,77 +90,140 @@ button.icon { background: none; font-size: 22px; padding: 6px 10px; }
 
 /* -------------------------------------------------------- reproductor --- */
 
-#player { display: flex; flex-direction: column; height: 100dvh; min-height: 0; }
-#player .stage { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; min-height: 0; padding: 6px 12px; }
-
-.chords { display: grid; grid-template-columns: 3fr 2fr; gap: 10px; align-items: start; }
-.now, .next { display: flex; flex-direction: column; align-items: center; min-width: 0; }
-.chord-big {
-  font-size: clamp(56px, 19vw, 150px); font-weight: 800; line-height: 1;
-  letter-spacing: -2px; white-space: nowrap;
+#player {
+  --head: 58px;
+  --chord: min(42vw, 25dvh);   /* alto de la línea del acorde */
+  display: flex; flex-direction: column; height: 100dvh; min-height: 0;
 }
-.next .label { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
-.chord-mid { font-size: clamp(34px, 10vw, 72px); font-weight: 700; line-height: 1.1; color: #b9c0cc; white-space: nowrap; }
-.countdown { min-height: 28px; color: var(--muted); font-size: 15px; }
-.countdown b { font-size: 22px; color: var(--text); }
-.countdown.soon b { color: var(--one); }
+#player .bar { height: var(--head); flex-shrink: 0; background: none; padding: 0 8px; }
 
-.dots { display: flex; gap: 10px; margin: 8px 0 4px; }
-.dot { width: 14px; height: 14px; border-radius: 50%; background: var(--panel2); transition: background .05s; }
-.dot.on { background: var(--accent); }
-.dot.one.on { background: var(--one); transform: scale(1.25); }
+/* La primera fila mide justo lo necesario para que el centro del acorde caiga en
+   el centro de la pantalla. Si no hay sitio debajo, cede y el acorde sube. */
+.stage {
+  flex: 1; min-height: 0; padding: 0 12px;
+  display: grid; justify-items: center; grid-template-columns: minmax(0, 1fr);
+  grid-template-rows:
+    minmax(0, calc(50dvh - var(--head) - env(safe-area-inset-top) - var(--chord) / 2))
+    var(--chord) minmax(min-content, 1fr);
+}
+.above { width: 100%; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.below { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-bottom: 12px; }
 
-.diagram-box { width: min(100%, 190px); }
-.diagram-box.small { width: min(100%, 130px); opacity: .85; }
-.diagram { width: 100%; height: auto; display: block; }
-.dg-fret { stroke: #59606f; stroke-width: 2; }
+.chord {
+  --fit: 1;
+  display: flex; align-items: center; justify-content: center;
+  font-size: calc(var(--chord) * var(--fit)); font-weight: 800; line-height: 1;
+  letter-spacing: -.03em; white-space: nowrap; color: var(--accent);
+}
+.chord[data-len="4"] { --fit: .85; }
+.chord[data-len="5"] { --fit: .7; }
+.chord[data-len="6"] { --fit: .6; }
+
+.countdown {
+  height: 34px; font-size: 30px; line-height: 34px; font-weight: 600;
+  color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.countdown.soon { color: var(--text); }
+
+.dots { display: flex; align-items: center; gap: 16px; height: 30px; }
+.dot { width: 22px; height: 22px; border-radius: 50%; background: #3b3f46; transition: background .05s; }
+.dot.on { background: var(--text); }
+.dot.one.on { background: var(--accent); transform: scale(1.3); }
+
+.diagram-box { position: relative; width: 100%; flex: 0 1 210px; min-height: 0; }
+.diagram { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dg-fret { stroke: #5b5e64; stroke-width: 2; }
 .dg-nut { stroke: var(--text); stroke-width: 7; }
-.dg-string { stroke: #9aa1b0; stroke-width: 2; }
+.dg-string { stroke: #9a9da3; stroke-width: 2; }
 .dg-dot { fill: var(--accent); }
 .dg-open { fill: none; stroke: var(--text); stroke-width: 2.5; }
 .dg-mark { fill: var(--muted); font-size: 22px; }
 .dg-base { fill: var(--text); font-size: 20px; font-weight: 600; }
 .dg-none { fill: var(--muted); font-size: 18px; }
 
-.lyrics { text-align: center; padding: 6px 4px; }
+.lyrics { width: 100%; text-align: center; flex-shrink: 0; }
 .ly { min-height: 1.35em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ly.dim { color: var(--muted); font-size: 15px; }
-.ly.cur { font-size: clamp(19px, 5.5vw, 28px); font-weight: 600; white-space: normal; }
+.ly.dim { color: var(--muted); font-size: 14px; }
+.ly.cur { font-size: clamp(17px, 4.8vw, 24px); line-height: 1.25; font-weight: 600; white-space: normal; text-wrap: balance; }
 
-.transport { background: var(--panel); padding: 8px 14px 12px; border-radius: 16px 16px 0 0; }
+.transport { padding: 4px 14px 12px; flex-shrink: 0; }
 .seek { position: relative; }
 .loop-region {
   position: absolute; top: 6px; bottom: 6px; border-radius: 4px;
-  background: rgba(255, 179, 71, .35); border: 1px solid var(--one); pointer-events: none;
+  background: rgba(255, 176, 32, .3); border: 1px solid var(--accent); pointer-events: none;
 }
-.times { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.loop-info { color: var(--one); }
+.times { display: flex; justify-content: space-between; align-items: center; height: 30px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.loop { display: flex; align-items: center; gap: 8px; }
+.loop-info { color: var(--accent); font-size: 14px; }
+#btnLoopClear { width: 44px; height: 30px; padding: 0; border-radius: 15px; }
+#btnLoopClear:disabled { display: none; }
+.transport input[type=range] { accent-color: var(--control); }
 
 .row { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
 .row.center { justify-content: center; }
-button.round { width: 52px; height: 52px; border-radius: 50%; padding: 0; font-size: 14px; }
+button.round { width: 48px; height: 48px; border-radius: 50%; padding: 0; font-size: 14px; }
 button.round.small { width: 40px; height: 40px; font-size: 20px; flex-shrink: 0; }
-button.play { width: 68px; height: 68px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 26px; padding: 0; margin: 0 16px; }
-button.chip { min-width: 54px; padding: 8px 14px; border-radius: 20px; font-weight: 600; }
-button.chip.active { background: var(--one); color: #1b1b1b; }
+button.play { width: 60px; height: 60px; border-radius: 50%; background: var(--control); color: #16171a; font-size: 22px; padding: 0; margin: 0 4px; flex-shrink: 0; }
+button.chip { width: 52px; height: 44px; padding: 0; border-radius: 22px; flex-shrink: 0; font-weight: 600; }
+button.chip.active { background: var(--accent); color: #1b1b1b; }
 .speed-lbl { min-width: 70px; font-variant-numeric: tabular-nums; flex-shrink: 0; }
 
-.switch { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
-.switch input { width: 22px; height: 22px; accent-color: var(--accent); }
+.switch { display: flex; align-items: center; gap: 10px; white-space: nowrap; font-size: 18px; min-height: 40px; }
+.switch input { width: 28px; height: 28px; margin: 0; accent-color: var(--accent); }
 
-/* Horizontal: escenario a la izquierda, controles a la derecha */
-@media (orientation: landscape) and (min-width: 640px) {
-  #player { display: grid; grid-template: auto 1fr / 1fr minmax(300px, 38%); }
-  #player .bar { grid-column: 1 / -1; }
-  #player .stage { overflow: hidden; }
-  .transport { border-radius: 0; overflow: auto; }
-  .chord-big { font-size: min(18vh, 12vw); }
-  .chord-mid { font-size: min(11vh, 7vw); }
-  .dots { margin: 4px 0 2px; }
-  .diagram-box { width: 26vh; }
-  .diagram-box.small { width: 20vh; }
-  .lyrics { padding: 2px 4px; }
-  .ly.cur { font-size: min(6vh, 26px); }
+/* Vertical en pantallas bajas: controles más juntos para dejar sitio al acorde */
+@media (orientation: portrait) and (max-height: 740px) {
+  #player { --head: 48px; --chord: min(36vw, 20dvh); }
+  .row { margin-top: 4px; }
+  button.play { width: 52px; height: 52px; }
+  button.round { width: 44px; height: 44px; }
+  .below { gap: 4px; padding-bottom: 4px; }
+  .lyrics .dim { display: none; }
+}
+
+/* Horizontal: acorde en el centro, diagrama a la izquierda y los controles
+   imprescindibles en una sola barra. El resto sigue disponible en vertical. */
+@media (orientation: landscape) {
+  #player { --head: 44px; --chord: min(44dvh, 24vw); position: relative; }
+  #player .bar { position: absolute; top: env(safe-area-inset-top); left: env(safe-area-inset-left); right: env(safe-area-inset-right); pointer-events: none; }
+  #player .bar button { pointer-events: auto; }
+  #player .bar .titles { max-width: 22vw; margin-right: auto; }
+  #player .bar .t1 { font-size: 14px; }
+  #player .bar .t2 { font-size: 12px; }
+
+  .stage {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-template-rows: minmax(0, calc(50dvh - var(--chord) / 2)) var(--chord) minmax(min-content, 1fr);
+  }
+  .above { display: contents; }
+  .lyrics { grid-area: 1 / 1 / 2 / 4; width: 52vw; padding-top: 8px; align-self: start; }
+  #lyPrev { display: none; }
+  .ly.dim { font-size: 12px; }
+  .ly.cur { font-size: min(5dvh, 22px); }
+  .diagram-box { grid-area: 1 / 1 / 4 / 2; margin-top: var(--head); max-height: 240px; align-self: center; height: calc(100% - var(--head)); }
+  .chord { grid-area: 2 / 2; }
+  .below { grid-area: 3 / 1 / 4 / 4; gap: 2px; padding-bottom: 4px; }
+  .countdown { height: 28px; font-size: 25px; line-height: 28px; }
+
+  .transport { display: flex; align-items: center; gap: 8px; padding: 2px 14px 6px; }
+  .row { margin: 0; gap: 4px; }
+  .row.main, .times, .loop { display: contents; }
+  #btnPlay { order: 1; }
+  #tCur { order: 2; color: var(--muted); font-size: 12px; }
+  .seek { order: 3; flex: 1; min-width: 60px; }
+  #tDur { order: 4; color: var(--muted); font-size: 12px; }
+  #btnA { order: 5; }
+  #btnB { order: 6; }
+  #btnLoopClear { order: 7; width: 36px; height: 36px; flex-shrink: 0; }
+  .row.tempo { order: 8; }
+  .row.metro { order: 9; }
+  #btnBack5, #btnFwd5, #speed, #metroVol, .loop-info { display: none; }
+  button.play { width: 44px; height: 44px; font-size: 17px; margin: 0; }
+  button.chip { width: 40px; height: 36px; font-size: 14px; }
+  button.round.small { width: 36px; height: 36px; }
+  .speed-lbl { min-width: 54px; padding: 6px 0; font-size: 14px; background: none; }
+  .switch { font-size: 15px; gap: 6px; }
+  .switch input { width: 24px; height: 24px; }
 }
 
 /* ------------------------------------------------------------- diálogo --- */
